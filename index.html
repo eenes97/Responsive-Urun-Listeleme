@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>Ürünler</title>
+
+  <link
+    href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+    rel="stylesheet"
+  >
+
+  <style>
+    body {
+      background-color: #f4f6f9;
+    }
+
+    .product-card {
+      height: 100%;
+      transition: 0.3s;
+    }
+
+    .product-card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12);
+    }
+
+    .product-img {
+      height: 220px;
+      padding: 15px;
+      object-fit: contain;
+      background-color: #ffffff;
+    }
+
+    .badge-category {
+      text-transform: capitalize;
+    }
+
+    .modal-img {
+      width: 100%;
+      max-height: 300px;
+      object-fit: contain;
+    }
+  </style>
+</head>
+
+<body>
+
+  <nav class="navbar navbar-dark bg-dark mb-4">
+    <div class="container">
+      <span class="navbar-brand mb-0 h1">Ürünler</span>
+    </div>
+  </nav>
+
+  <main class="container">
+
+    <div class="text-center mb-4">
+      <h1 class="h2">Ürünler</h1>
+      <p class="text-muted">API'den alınan ürünler listesi</p>
+    </div>
+
+    <div id="loading" class="text-center my-5">
+      <div
+        class="spinner-border text-primary"
+        role="status"
+      >
+        <span class="visually-hidden">Yükleniyor...</span>
+      </div>
+
+      <p class="mt-2">Ürünler yükleniyor...</p>
+    </div>
+
+    <div id="product-list" class="row g-4"></div>
+
+  </main>
+
+  <!-- Ürün detay modalı -->
+  <div
+    class="modal fade"
+    id="productModal"
+    tabindex="-1"
+    aria-labelledby="modalTitle"
+    aria-hidden="true"
+  >
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+      <div class="modal-content">
+
+        <div class="modal-header">
+          <h2 class="modal-title fs-5" id="modalTitle">
+            Ürün Detayı
+          </h2>
+
+          <button
+            type="button"
+            class="btn-close"
+            data-bs-dismiss="modal"
+            aria-label="Kapat"
+          ></button>
+        </div>
+
+        <div class="modal-body" id="modalBody">
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const urunListesi = document.getElementById("product-list");
+    const yukleniyor = document.getElementById("loading");
+
+    const urunModalBaslik = document.getElementById("modalTitle");
+    const urunModalGovde = document.getElementById("modalBody");
+
+    async function urunleriGetir() {
+      try {
+        const response = await fetch("https://dummyjson.com/products");
+
+        if (!response.ok) {
+          throw new Error("Ürünler alınamadı.");
+        }
+
+        const data = await response.json();
+
+        yukleniyor.style.display = "none";
+
+        urunleriGoster(data.products);
+      } catch (error) {
+        yukleniyor.innerHTML = `
+          <div class="alert alert-danger" role="alert">
+            Ürünler yüklenirken bir hata oluştu.
+          </div>
+        `;
+
+        console.error(error);
+      }
+    }
+
+    function urunleriGoster(urunler) {
+      urunListesi.innerHTML = "";
+
+      urunler.forEach(function (urun) {
+        urunListesi.innerHTML += `
+          <div class="col-12 col-sm-6 col-lg-4 col-xl-3">
+            <div class="card product-card">
+
+              <img
+                src="${urun.thumbnail}"
+                class="card-img-top product-img"
+                alt="${urun.title}"
+              >
+
+              <div class="card-body d-flex flex-column">
+
+                <h2 class="card-title h5">
+                  ${urun.title}
+                </h2>
+
+                <span class="badge bg-secondary badge-category mb-2">
+                  ${urun.category}
+                </span>
+
+                <p class="mb-1">
+                  <strong>Fiyat:</strong>
+                  $${urun.price}
+                </p>
+
+                <p class="mb-1">
+                  <strong>Puan:</strong>
+                  ⭐ ${urun.rating}
+                </p>
+
+                <p class="mb-3">
+                  <strong>Stok:</strong>
+                  ${urun.stock}
+                </p>
+
+                <button
+                  type="button"
+                  class="btn btn-primary mt-auto"
+                  onclick="urunDetaylariniGoster(${urun.id})"
+                >
+                  Detay
+                </button>
+
+              </div>
+            </div>
+          </div>
+        `;
+      });
+    }
+
+    async function urunDetaylariniGoster(urunId) {
+      try {
+        urunModalBaslik.textContent = "Ürün bilgileri yükleniyor...";
+
+        urunModalGovde.innerHTML = `
+          <div class="text-center py-5">
+            <div
+              class="spinner-border text-primary"
+              role="status"
+            >
+              <span class="visually-hidden">Yükleniyor...</span>
+            </div>
+          </div>
+        `;
+
+        const urunModal = bootstrap.Modal.getOrCreateInstance(
+          document.getElementById("productModal")
+        );
+
+        urunModal.show();
+
+        const response = await fetch(
+          `https://dummyjson.com/products/${urunId}`
+        );
+
+        if (!response.ok) {
+          throw new Error("Ürün detayları alınamadı.");
+        }
+
+        const urun = await response.json();
+
+        urunModalBaslik.textContent = urun.title;
+
+        urunModalGovde.innerHTML = `
+          <div class="row align-items-center g-4">
+
+            <div class="col-md-5 text-center">
+              <img
+                src="${urun.thumbnail}"
+                class="img-fluid modal-img"
+                alt="${urun.title}"
+              >
+            </div>
+
+            <div class="col-md-7">
+
+              <p>
+                <strong>Kategori:</strong>
+                ${urun.category}
+              </p>
+
+              <p>
+                <strong>Marka:</strong>
+                ${urun.brand || "Belirtilmemiş"}
+              </p>
+
+              <p>
+                <strong>Açıklama:</strong>
+                ${urun.description}
+              </p>
+
+              <p>
+                <strong>Fiyat:</strong>
+                $${urun.price}
+              </p>
+
+              <p>
+                <strong>İndirim:</strong>
+                %${urun.discountPercentage}
+              </p>
+
+              <p>
+                <strong>Puan:</strong>
+                ⭐ ${urun.rating}
+              </p>
+
+              <p>
+                <strong>Stok:</strong>
+                ${urun.stock}
+              </p>
+
+            </div>
+          </div>
+        `;
+      } catch (error) {
+        urunModalBaslik.textContent = "Hata";
+
+        urunModalGovde.innerHTML = `
+          <div class="alert alert-danger" role="alert">
+            Ürün detayları alınırken bir hata oluştu.
+          </div>
+        `;
+
+        console.error(error);
+      }
+    }
+
+    urunleriGetir();
+  </script>
+
+  <script
+    src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
+  ></script>
+
+</body>
+</html>
